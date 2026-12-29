@@ -1,0 +1,432 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0c111b">
+<title>TKHANG MUSIC TOOL</title>
+<style>
+:root{--bg:#0b0f17;--panel:#151c29;--panel2:#202b3d;--line:#334158;--text:#edf3ff;--muted:#9baac1;--cyan:#52dced;--green:#73e2a8;--violet:#b69aff;--yellow:#ffd27a}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:14px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;padding-bottom:calc(22px + env(safe-area-inset-bottom))}
+header{position:sticky;top:0;z-index:10;padding:14px 14px 12px;background:#111825;border-bottom:1px solid var(--line)}
+.brand{font-size:20px;font-weight:900;letter-spacing:.45px}.brand b{color:var(--cyan)}
+.sub{color:var(--muted);font-size:12px;margin-top:2px}
+main{width:min(100%,980px);margin:auto;padding:10px;display:grid;gap:10px}
+.panel{min-width:0;background:var(--panel);border:1px solid var(--line);border-radius:15px;padding:13px}
+h2{margin:0 0 10px;font-size:14px;letter-spacing:.25px}
+.muted,.hint{color:var(--muted)}.hint{font-size:12px;line-height:1.5;margin:8px 0}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+input,textarea,select,button{font:inherit;border-radius:10px;border:1px solid var(--line);background:#0e1521;color:var(--text);padding:10px}
+input,select{min-height:42px}input{min-width:0;flex:1}textarea{display:block;width:100%;min-height:128px;resize:vertical;line-height:1.6}
+button{background:var(--panel2);font-weight:750;cursor:pointer;min-height:40px}
+button:active{transform:translateY(1px);filter:brightness(1.15)}
+button.primary{background:var(--cyan);color:#07151b;border-color:var(--cyan)}
+button.green{background:var(--green);color:#092018;border-color:var(--green)}
+button.warn{background:#332a22;border-color:#72583b;color:#ffdbac}
+button:disabled{opacity:.45;cursor:not-allowed}
+.tag{display:inline-flex;border:1px solid #425873;background:#1d3043;color:#c7f6ff;border-radius:8px;padding:6px 9px;font-weight:800;margin:3px}
+.tag.none{color:var(--muted);background:#121a27}
+.tabs{display:flex;gap:7px;overflow-x:auto;padding:0 0 9px}
+.tabs button{white-space:nowrap;flex:0 0 auto}
+.tabs button.active{border-color:var(--cyan);background:#12303a;color:var(--cyan)}
+.toolbar{display:flex;gap:7px;align-items:center;flex-wrap:wrap;margin-bottom:9px}
+.toolbar label{font-size:12px;color:var(--muted)}
+.toolbar select{min-height:36px;padding:7px}
+.status{min-height:19px;margin-top:8px;color:var(--green);font-size:12px;overflow-wrap:anywhere}
+.roll-outer{overflow:auto;border:1px solid #40506a;border-radius:10px;background:#0a101a;max-height:370px;overscroll-behavior:contain}
+.roll-ruler{height:24px;position:relative;width:1336px;background:#1a2637;border-bottom:1px solid #465875}
+.measure{position:absolute;top:3px;font-size:11px;color:#c3d2e9}
+.roll-grid{position:relative;width:1280px;height:360px;overflow:hidden;background-color:#101927;
+ background-image:linear-gradient(to right,rgba(130,155,190,.17) 1px,transparent 1px),linear-gradient(to bottom,rgba(130,155,190,.13) 1px,transparent 1px),linear-gradient(to right,rgba(130,155,190,.34) 1px,transparent 1px);
+ background-size:20px 100%,100% 10px,160px 100%;touch-action:pan-y}
+.roll-rowlabels{display:flex;flex-direction:column;position:absolute;left:0;top:0;width:0;height:100%;pointer-events:none}
+.roll-note{position:absolute;height:8px;border-radius:3px;min-width:8px;box-shadow:0 0 0 1px rgba(255,255,255,.13) inset;touch-action:none}
+.roll-note.chord{background:#45cfe1}.roll-note.melody{background:#b69aff}.roll-note.lead{background:#73e2a8}
+.roll-note.selected{outline:2px solid white;z-index:2;filter:brightness(1.25)}
+.legend{display:flex;gap:12px;flex-wrap:wrap;margin-top:8px;color:var(--muted);font-size:11px}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:4px}
+.track-empty{padding:12px;text-align:center;color:var(--muted);font-size:12px}
+.bottom-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.bottom-actions button{flex:1 1 115px}
+@media(max-width:520px){.panel{padding:11px}.brand{font-size:18px}.row .primary{flex:1}.bottom-actions button{flex:1 1 42%}textarea{min-height:115px}}
+</style>
+</head>
+<body>
+<header>
+ <div class="brand">TKHANG <b>MUSIC TOOL</b></div>
+ <div class="sub">Mobile chord studio · Piano Roll · MIDI Export</div>
+</header>
+<main>
+<section class="panel">
+ <h2>01 · TÌM BÀI & NHẬN HỢP ÂM</h2>
+ <div class="row">
+  <input id="song" placeholder="Nhập tên bài hát, ví dụ: Bến Đợi Người Xưa">
+  <button class="primary" id="search">Mở Hợp Âm Chuẩn ↗</button>
+ </div>
+ <div class="hint">Mở trang tìm kiếm của Hợp Âm Chuẩn ở tab mới. Sau khi tìm bài, sao chép phần lời có ký hiệu hợp âm rồi dán vào đây. Công cụ nhận dạng các ký hiệu dạng [D], [Am], [G7]…</div>
+ <textarea id="lyrics" spellcheck="false" placeholder="Dán lời + hợp âm vào đây…&#10;Ví dụ:&#10;Bến đợi người [D]xưa, nước mắt chảy dài trên [Am]sông&#10;Có một người [D]quên một người có sao nhớ [Am]hoài"></textarea>
+ <div class="row" style="margin-top:8px">
+  <button class="primary" id="build">Tạo / cập nhật track hợp âm</button>
+  <button id="clear">Xóa</button>
+ </div>
+ <div class="hint" id="parseHint">Hợp âm nhận diện được sẽ hiện ở đây và tự cập nhật track.</div>
+ <div id="chords"></div>
+</section>
+
+<section class="panel">
+ <h2>02 · CHỌN TONE / CHUYỂN TONE</h2>
+ <div class="row">
+  <label class="muted" for="key">Tone đích</label>
+  <select id="key">
+   <option>C</option><option>C#</option><option>D</option><option>D#</option><option>E</option><option>F</option><option>F#</option><option>G</option><option>G#</option><option>A</option><option>Bb</option><option>B</option>
+   <option>Am</option><option>Bbm</option><option>Bm</option><option>Cm</option><option>C#m</option><option>Dm</option><option>Ebm</option><option>Em</option><option>Fm</option><option>F#m</option><option>Gm</option><option>G#m</option>
+  </select>
+  <button id="applyTone">Áp dụng tone</button>
+  <button id="minus">− 1 bán âm</button>
+  <button id="plus">+ 1 bán âm</button>
+ </div>
+ <div class="hint">Chuyển tone sẽ đổi tên hợp âm và cao độ nốt. Kiểm tra lại bằng tai với hợp âm lạ hoặc hợp âm bass slash.</div>
+</section>
+
+<section class="panel">
+ <h2>03 · PIANO ROLL</h2>
+ <div class="tabs">
+  <button class="active" data-track="0">Hợp âm</button>
+  <button data-track="1">Melody theo lời</button>
+  <button data-track="2">Melody dạo</button>
+ </div>
+ <div class="toolbar">
+  <button id="addNote">＋ Thêm nốt</button>
+  <button id="deleteNote">Xóa nốt chọn</button>
+  <label>Độ dài</label>
+  <select id="duration"><option value="0.5">1/2 phách</option><option value="1" selected>1 phách</option><option value="2">2 phách</option><option value="4">1 ô nhịp</option></select>
+  <label>Âm sắc</label>
+  <select id="voice"><option value="triangle">Piano</option><option value="sawtooth">Synth</option><option value="sine">Bell</option></select>
+ </div>
+ <div class="roll-outer" id="rollOuter">
+  <div class="roll-ruler" id="ruler"></div>
+  <div class="roll-grid" id="rollGrid" aria-label="Piano roll: chạm để thêm nốt"></div>
+ </div>
+ <div class="legend">
+  <span><i class="dot" style="background:#45cfe1"></i>Hợp âm</span>
+  <span><i class="dot" style="background:#b69aff"></i>Melody theo lời</span>
+  <span><i class="dot" style="background:#73e2a8"></i>Melody dạo</span>
+ </div>
+ <div class="hint">Chạm vào ô trống để thêm nốt. Chạm nốt để chọn, kéo nốt để đổi cao độ/vị trí. Vuốt ngang khu vực lưới để xem các ô nhịp tiếp theo.</div>
+ <div class="bottom-actions">
+  <button class="green" id="play">▶ Nghe track</button>
+  <button id="stop">■ Dừng</button>
+  <button id="playAll">▶ Nghe tất cả</button>
+  <button class="primary" id="export">⇩ Xuất MIDI</button>
+ </div>
+ <div class="status" id="status" role="status">Sẵn sàng. Dán lời có hợp âm hoặc chạm lưới để tạo nốt.</div>
+</section>
+
+<section class="panel">
+ <h2>04 · DỰ ÁN</h2>
+ <div class="row">
+  <button id="sample">Nạp mẫu minh họa</button>
+  <button id="save">Lưu dự án JSON</button>
+  <label class="muted" for="load">Mở dự án</label>
+  <input id="load" type="file" accept=".json,application/json" style="max-width:190px">
+ </div>
+ <div class="hint">File MIDI gồm 3 track nốt riêng: Chord, Melody, Lead. MIDI chứa dữ liệu nốt và thời lượng, không phải file âm thanh MP3.</div>
+</section>
+</main>
+
+<script>
+'use strict';
+(() => {
+const $ = id => document.getElementById(id);
+const PITCHES = ['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
+const ENHARMONIC = {Db:'C#',Eb:'D#',Gb:'F#',Ab:'G#',Bb:'A#', 'B#':'C', 'E#':'F'};
+const TRACK_NAMES = ['Chord','Melody','Lead'];
+const TRACK_CLASSES = ['chord','melody','lead'];
+const TOP_PITCH = 83, BOTTOM_PITCH = 48, ROW_H = 10, BEAT_W = 40, BEATS = 32;
+let tracks = [[],[],[]], activeTrack = 0, selectedNote = -1;
+let sourceChords = [], currentShift = 0, audioNodes = [], audioCtx = null, playbackTimer = null;
+let dragState = null, lastAutoSignature = '';
+
+function setStatus(msg, error=false){ $('status').textContent = msg; $('status').style.color = error ? '#ffb4a8' : 'var(--green)'; }
+function normalizeRoot(root){ return ENHARMONIC[root] || root; }
+function pitchClass(root){ return PITCHES.indexOf(normalizeRoot(root)); }
+function chordParts(chord){
+ const m = String(chord).trim().match(/^([A-G](?:#|b)?)(.*)$/i);
+ if(!m) return null;
+ const root = normalizeRoot(m[1][0].toUpperCase()+m[1].slice(1));
+ const pc = pitchClass(root);
+ return pc < 0 ? null : {root, pc, suffix:m[2]||''};
+}
+function readChords(text){
+ const found = [];
+ const re = /\[\s*([A-Ga-g](?:#|b)?(?:maj|min|m|dim|aug|sus\d?|add\d?)?(?:\d+)?(?:\/[A-Ga-g](?:#|b)?)?)\s*\]/g;
+ for(const m of text.matchAll(re)){ if(chordParts(m[1])) found.push(m[1]); }
+ return found;
+}
+function shiftChord(name, semitones){
+ const p = chordParts(name); if(!p) return name;
+ let shifted = PITCHES[(p.pc + semitones + 120)%12] + p.suffix;
+ const slash = p.suffix.match(/^(.*)\/([A-G](?:#|b)?)$/i);
+ if(slash){
+  const bassPc = pitchClass(slash[2]);
+  if(bassPc >= 0) shifted = PITCHES[(p.pc+semitones+120)%12] + slash[1] + '/' + PITCHES[(bassPc+semitones+120)%12];
+ }
+ return shifted;
+}
+function chordIntervals(suffix){
+ const s = suffix.toLowerCase();
+ if(s.includes('dim')) return [0,3,6];
+ if(s.includes('aug')) return [0,4,8];
+ if(s.startsWith('m') || s.startsWith('min')) return [0,3,7];
+ return [0,4,7];
+}
+function chordPitches(name){
+ const p = chordParts(name); if(!p) return [60];
+ return chordIntervals(p.suffix).map(i => 60 + p.pc + i);
+}
+function renderChords(){
+ const host = $('chords'); host.replaceChildren();
+ if(!sourceChords.length){
+  const n = document.createElement('span'); n.className='tag none'; n.textContent='Chưa nhận diện hợp âm trong ngoặc vuông [ ]';
+  host.append(n); return;
+ }
+ sourceChords.forEach(ch => {
+  const s=document.createElement('span');s.className='tag';s.textContent=shiftChord(ch,currentShift);host.append(s);
+ });
+}
+function rebuildChordTrack(){
+ tracks[0] = [];
+ sourceChords.forEach((ch,i) => chordPitches(shiftChord(ch,currentShift)).forEach(p => {
+  tracks[0].push({pitch:p,start:i*4,dur:4,vel:88});
+ }));
+ selectedNote=-1; renderChords(); renderRoll();
+}
+function updateFromText(force=false){
+ const parsed=readChords($('lyrics').value);
+ const sig=parsed.join('|');
+ if(parsed.length && (force || sig!==lastAutoSignature)){
+  sourceChords=parsed;currentShift=0;lastAutoSignature=sig;rebuildChordTrack();
+  $('parseHint').textContent=`Đã nhận ${parsed.length} hợp âm: ${parsed.join(' · ')}. Track hợp âm đã được cập nhật tự động.`;
+  setStatus(`Đã tạo track hợp âm gồm ${parsed.length} hợp âm.`);
+ } else if(!parsed.length){
+  $('parseHint').textContent='Chưa thấy ký hiệu hợp âm. Hãy dùng dạng [D] hoặc [Am] trong lời bài hát.';
+ }
+ renderChords();
+}
+function noteName(midi){return PITCHES[((midi%12)+12)%12] + (Math.floor(midi/12)-1);}
+function renderRuler(){
+ const r=$('ruler');r.replaceChildren();
+ for(let i=0;i<8;i++){const m=document.createElement('span');m.className='measure';m.style.left=(i*160+5)+'px';m.textContent='Ô nhịp '+(i+1);r.append(m);}
+}
+function renderRoll(){
+ const grid=$('rollGrid');grid.replaceChildren();
+ grid.style.width=(BEATS*BEAT_W)+'px';grid.style.height=((TOP_PITCH-BOTTOM_PITCH+1)*ROW_H)+'px';
+ const notes=tracks[activeTrack];
+ notes.forEach((n,i)=>{
+  const el=document.createElement('div');el.className='roll-note '+TRACK_CLASSES[activeTrack]+(i===selectedNote?' selected':'');
+  el.style.left=(Math.max(0,n.start)*BEAT_W)+'px';
+  el.style.top=((TOP_PITCH-n.pitch)*ROW_H+1)+'px';
+  el.style.width=Math.max(8,n.dur*BEAT_W-2)+'px';
+  el.dataset.index=String(i);el.title=`${noteName(n.pitch)} · ${n.start} phách · ${n.dur} phách`;
+  grid.append(el);
+ });
+ if(!notes.length){
+  // The visible grid stays rendered even when this track has no notes.
+ }
+}
+function switchTrack(i){
+ activeTrack=i;selectedNote=-1;
+ document.querySelectorAll('[data-track]').forEach(b=>b.classList.toggle('active',Number(b.dataset.track)===i));
+ renderRoll();
+}
+function addNote(track,pitch=72,start=0,dur=1){
+ tracks[track].push({pitch:Math.max(BOTTOM_PITCH,Math.min(TOP_PITCH,pitch)),start:Math.max(0,start),dur,vel:90});
+ selectedNote=tracks[track].length-1;renderRoll();
+}
+function gridPosition(e){
+ const r=$('rollGrid').getBoundingClientRect();
+ return {x:e.clientX-r.left,y:e.clientY-r.top};
+}
+$('rollGrid').addEventListener('pointerdown',e=>{
+ const noteEl=e.target.closest('.roll-note');
+ const pos=gridPosition(e);
+ if(noteEl){
+  selectedNote=Number(noteEl.dataset.index);
+  const n=tracks[activeTrack][selectedNote];
+  dragState={kind:'note',pointerId:e.pointerId,x:e.clientX,y:e.clientY,start:n.start,pitch:n.pitch,moved:false};
+  e.currentTarget.setPointerCapture(e.pointerId);
+  renderRoll();e.preventDefault();return;
+ }
+ dragState={kind:'blank',pointerId:e.pointerId,x:e.clientX,y:e.clientY,moved:false,pos};
+});
+$('rollGrid').addEventListener('pointermove',e=>{
+ if(!dragState || dragState.pointerId!==e.pointerId || dragState.kind!=='note') return;
+ const dx=e.clientX-dragState.x,dy=e.clientY-dragState.y;
+ if(Math.abs(dx)+Math.abs(dy)>5) dragState.moved=true;
+ const n=tracks[activeTrack][selectedNote];if(!n)return;
+ n.start=Math.max(0,Math.round((dragState.start+dx/BEAT_W)*2)/2);
+ n.pitch=Math.max(BOTTOM_PITCH,Math.min(TOP_PITCH,dragState.pitch-Math.round(dy/ROW_H)));
+ renderRoll();
+});
+$('rollGrid').addEventListener('pointerup',e=>{
+ if(!dragState || dragState.pointerId!==e.pointerId)return;
+ if(dragState.kind==='blank' && !dragState.moved){
+  const pos=gridPosition(e),beat=Math.max(0,Math.floor(pos.x/BEAT_W*2)/2);
+  const pitch=Math.max(BOTTOM_PITCH,Math.min(TOP_PITCH,TOP_PITCH-Math.floor(pos.y/ROW_H)));
+  addNote(activeTrack,pitch,beat,Number($('duration').value));
+ }else if(dragState.kind==='note'){
+  setStatus(`Đã chọn nốt ${noteName(tracks[activeTrack][selectedNote]?.pitch ?? 60)}.`);
+ }
+ dragState=null;
+});
+$('rollGrid').addEventListener('pointercancel',()=>dragState=null);
+
+$('lyrics').addEventListener('input',()=>updateFromText(false));
+$('build').addEventListener('click',()=>{
+ const p=readChords($('lyrics').value);
+ if(!p.length){$('parseHint').textContent='Không thấy hợp âm hợp lệ. Ví dụ nhập: [D] lời bài hát [Am] tiếp theo.';setStatus('Chưa tìm thấy hợp âm dạng [D], [Am]…',true);return;}
+ lastAutoSignature='';updateFromText(true);
+});
+$('clear').addEventListener('click',()=>{
+ $('lyrics').value='';sourceChords=[];lastAutoSignature='';currentShift=0;tracks[0]=[];renderChords();renderRoll();
+ $('parseHint').textContent='Ô nhập đã được xóa.';setStatus('Đã xóa lời và track hợp âm.');
+});
+$('search').addEventListener('click',()=>{
+ const name=$('song').value.trim();
+ const url='https://hopamchuan.com/search';
+ window.open(url,'_blank','noopener');
+ setStatus(name ? `Đã mở Hợp Âm Chuẩn. Tìm bài: “${name}” trong ô tìm kiếm của trang.` : 'Đã mở Hợp Âm Chuẩn ở tab mới.');
+});
+document.querySelectorAll('[data-track]').forEach(b=>b.addEventListener('click',()=>switchTrack(Number(b.dataset.track))));
+$('addNote').addEventListener('click',()=>{
+ const last=tracks[activeTrack].reduce((m,n)=>Math.max(m,n.start+n.dur),0);
+ addNote(activeTrack,activeTrack===0?60:72,last,Number($('duration').value));
+ setStatus('Đã thêm nốt '+noteName(tracks[activeTrack][selectedNote].pitch)+'.');
+});
+$('deleteNote').addEventListener('click',()=>{
+ if(selectedNote<0 || !tracks[activeTrack][selectedNote]){setStatus('Hãy chạm chọn một nốt trước.',true);return;}
+ tracks[activeTrack].splice(selectedNote,1);selectedNote=-1;renderRoll();setStatus('Đã xóa nốt.');
+});
+function transposeAll(delta){
+ currentShift+=delta;
+ tracks.forEach((t,ti)=>{if(ti!==0)t.forEach(n=>n.pitch=Math.max(BOTTOM_PITCH,Math.min(TOP_PITCH,n.pitch+delta)));});
+ rebuildChordTrack();
+ $('parseHint').textContent=sourceChords.length?`Đang dịch ${currentShift>0?'+':''}${currentShift} bán âm.`:$('parseHint').textContent;
+ setStatus(`Đã dịch ${delta>0?'+':''}${delta} bán âm.`);
+}
+$('plus').addEventListener('click',()=>transposeAll(1));
+$('minus').addEventListener('click',()=>transposeAll(-1));
+$('applyTone').addEventListener('click',()=>{
+ if(!sourceChords.length){setStatus('Hãy dán lời có hợp âm trước khi chuyển tone.',true);return;}
+ const raw=$('key').value,minor=raw.endsWith('m'),root=minor?raw.slice(0,-1):raw,pc=pitchClass(root);
+ const first=chordParts(sourceChords[0]);if(pc<0||!first){setStatus('Không đọc được tone đã chọn.',true);return;}
+ const desired=((pc-first.pc+12)%12);const signed=desired>6?desired-12:desired;
+ const delta=signed-currentShift;
+ currentShift=signed;
+ tracks[1].forEach(n=>n.pitch=Math.max(BOTTOM_PITCH,Math.min(TOP_PITCH,n.pitch+delta)));
+ tracks[2].forEach(n=>n.pitch=Math.max(BOTTOM_PITCH,Math.min(TOP_PITCH,n.pitch+delta)));
+ rebuildChordTrack();setStatus(`Đã chuyển tone sang ${raw} (${signed>0?'+':''}${signed} bán âm).`);
+});
+
+function stopPlayback(){
+ audioNodes.forEach(n=>{try{n.stop();}catch(_){}});audioNodes=[];
+ if(playbackTimer)clearTimeout(playbackTimer);
+ playbackTimer=null;
+}
+function playTracks(indices){
+ stopPlayback();
+ const AC=window.AudioContext||window.webkitAudioContext;
+ if(!AC){setStatus('Trình duyệt này không hỗ trợ phát âm thanh Web Audio.',true);return;}
+ try{audioCtx=audioCtx||new AC();audioCtx.resume();}
+ catch(e){setStatus('Không khởi tạo được âm thanh: '+e.message,true);return;}
+ const now=audioCtx.currentTime+.05;let maxBeat=0;
+ indices.forEach(ti=>{
+  tracks[ti].forEach(n=>{
+   const osc=audioCtx.createOscillator(),gain=audioCtx.createGain();
+   const start=now+n.start*.5,dur=Math.max(.08,n.dur*.5);
+   osc.type=$('voice').value;osc.frequency.value=440*Math.pow(2,(n.pitch-69)/12);
+   gain.gain.setValueAtTime(.0001,start);gain.gain.linearRampToValueAtTime(.12,start+.015);gain.gain.setTargetAtTime(.0001,start+dur*.78,.05);
+   osc.connect(gain);gain.connect(audioCtx.destination);osc.start(start);osc.stop(start+dur+.15);audioNodes.push(osc);
+   maxBeat=Math.max(maxBeat,n.start+n.dur);
+  });
+ });
+ if(!maxBeat){setStatus('Track này chưa có nốt để phát.',true);return;}
+ setStatus('Đang phát '+(indices.length===3?'tất cả track':TRACK_NAMES[indices[0]])+'.');
+ playbackTimer=setTimeout(()=>{audioNodes=[];setStatus('Phát xong.');},(maxBeat*.5+0.5)*1000);
+}
+$('play').addEventListener('click',()=>playTracks([activeTrack]));
+$('playAll').addEventListener('click',()=>playTracks([0,1,2]));
+$('stop').addEventListener('click',()=>{stopPlayback();setStatus('Đã dừng phát.');});
+
+function vlq(value){
+ let v=Math.max(0,Math.floor(value)),buffer=v&0x7f;
+ while((v>>=7)){buffer<<=8;buffer|=((v&0x7f)|0x80);}
+ const out=[];while(true){out.push(buffer&255);if(buffer&0x80)buffer>>=8;else break;}return out;
+}
+function u32(n){return [(n>>>24)&255,(n>>>16)&255,(n>>>8)&255,n&255];}
+function makeTrackChunk(trackIndex){
+ const events=[];
+ const trackName=TRACK_NAMES[trackIndex],nameBytes=Array.from(trackName).map(c=>c.charCodeAt(0));
+ events.push({tick:0,order:-2,data:[0xff,0x03,nameBytes.length,...nameBytes]});
+ if(trackIndex===0)events.push({tick:0,order:-1,data:[0xff,0x51,0x03,0x07,0xa1,0x20]});
+ tracks[trackIndex].forEach(n=>{
+  const start=Math.max(0,Math.round(n.start*480)),end=Math.max(start+1,Math.round((n.start+n.dur)*480));
+  const pitch=Math.max(0,Math.min(127,Math.round(n.pitch))),vel=Math.max(1,Math.min(127,n.vel||90)),channel=trackIndex;
+  events.push({tick:start,order:1,data:[0x90|channel,pitch,vel]});
+  events.push({tick:end,order:0,data:[0x80|channel,pitch,0]});
+ });
+ events.sort((a,b)=>a.tick-b.tick||a.order-b.order);
+ const bytes=[];let previous=0;
+ events.forEach(ev=>{bytes.push(...vlq(ev.tick-previous),...ev.data);previous=ev.tick;});
+ bytes.push(0,0xff,0x2f,0);
+ return [0x4d,0x54,0x72,0x6b,...u32(bytes.length),...bytes];
+}
+function exportMidi(){
+ try{
+  const chunks=[0x4d,0x54,0x68,0x64,0,0,0,6,0,1,0,3,1,0xe0];
+  for(let i=0;i<3;i++)chunks.push(...makeTrackChunk(i));
+  const blob=new Blob([new Uint8Array(chunks)],{type:'audio/midi'});
+  const url=URL.createObjectURL(blob),a=document.createElement('a');
+  a.href=url;a.download='TKHANG-MUSIC.mid';document.body.append(a);a.click();a.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),3000);setStatus('Đã xuất file TKHANG-MUSIC.mid gồm 3 track MIDI.');
+ }catch(e){setStatus('Xuất MIDI lỗi: '+e.message,true);}
+}
+$('export').addEventListener('click',exportMidi);
+
+$('sample').addEventListener('click',()=>{
+ $('lyrics').value='[D]Bến đợi người [A]xưa, [Bm]nước mắt [G]chảy dài';
+ sourceChords=['D','A','Bm','G'];lastAutoSignature=sourceChords.join('|');currentShift=0;
+ rebuildChordTrack();
+ tracks[1]=[];[74,76,78,81,78,76,74,69].forEach((p,i)=>tracks[1].push({pitch:p,start:i*.5,dur:.5,vel:85}));
+ tracks[2]=[];[78,81,83,81,78,76,74,71].forEach((p,i)=>tracks[2].push({pitch:p,start:i*.5,dur:.5,vel:85}));
+ renderChords();renderRoll();$('parseHint').textContent='Mẫu minh họa: D · A · Bm · G. Bạn có thể thay lời/hợp âm bằng bài của mình.';
+ setStatus('Đã nạp mẫu minh họa ở cả 3 track.');
+});
+$('save').addEventListener('click',()=>{
+ try{
+  const data={version:2,tracks,sourceChords,currentShift,lyrics:$('lyrics').value,key:$('key').value};
+  const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');
+  a.href=url;a.download='t khang-music-project.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),3000);setStatus('Đã lưu dự án JSON.');
+ }catch(e){setStatus('Không lưu được dự án: '+e.message,true);}
+});
+$('load').addEventListener('change',async e=>{
+ const file=e.target.files&&e.target.files[0];if(!file)return;
+ try{
+  const d=JSON.parse(await file.text());
+  if(!Array.isArray(d.tracks)||d.tracks.length!==3)throw new Error('Thiếu 3 track dữ liệu.');
+  tracks=d.tracks.map(t=>Array.isArray(t)?t.map(n=>({pitch:Number(n.pitch),start:Number(n.start),dur:Number(n.dur),vel:Number(n.vel||90)})):[]);
+  sourceChords=Array.isArray(d.sourceChords)?d.sourceChords:[];
+  currentShift=Number(d.currentShift||0);$('lyrics').value=d.lyrics||'';if(d.key)$('key').value=d.key;
+  lastAutoSignature=sourceChords.join('|');renderChords();renderRoll();setStatus('Đã mở dự án JSON.');
+ }catch(err){setStatus('File dự án không hợp lệ: '+err.message,true);}
+ e.target.value='';
+});
+
+// Initial screen is visibly gridded even before any notes are added.
+renderRuler();renderChords();renderRoll();
+window.addEventListener('error',e=>setStatus('Lỗi JavaScript: '+(e.message||'không xác định'),true));
+})();
+</script>
+</body>
+</html>
